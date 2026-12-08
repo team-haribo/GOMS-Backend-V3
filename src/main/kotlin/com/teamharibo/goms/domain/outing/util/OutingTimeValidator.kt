@@ -1,5 +1,6 @@
 package com.teamharibo.goms.domain.outing.util
 
+import com.teamharibo.goms.domain.outing.exception.OutingDayNotAllowedException
 import com.teamharibo.goms.domain.outing.exception.OutingGradeNotAllowedException
 import com.teamharibo.goms.domain.outing.exception.OutingTimeNotAllowedException
 import com.teamharibo.goms.global.config.OutingTimeProperties
@@ -20,6 +21,20 @@ class OutingTimeValidator(
 
     fun validate(generation: Int) {
         val now = LocalDateTime.now(clock)
+
+        if (now.dayOfWeek !in properties.allowedDays) {
+            log.warn(
+                LogFormat.message(
+                    domain = "OUTING",
+                    event = "외출 실패",
+                    "reason" to "외출 가능 요일 아님",
+                    "generation" to generation,
+                    "dayOfWeek" to now.dayOfWeek,
+                    "now" to now
+                )
+            )
+            throw OutingDayNotAllowedException()
+        }
 
         val schoolYearStart = LocalDate.of(now.year, properties.schoolYearStartMonth, properties.schoolYearStartDay)
         val schoolYear = if (now.toLocalDate().isBefore(schoolYearStart)) now.year - 1 else now.year
@@ -51,6 +66,21 @@ class OutingTimeValidator(
                     "generation" to generation,
                     "grade" to grade,
                     "startTime" to startTime,
+                    "now" to now
+                )
+            )
+            throw OutingTimeNotAllowedException()
+        }
+
+        if (now.toLocalTime().isAfter(properties.endTime)) {
+            log.warn(
+                LogFormat.message(
+                    domain = "OUTING",
+                    event = "외출 실패",
+                    "reason" to "외출 종료 시각 이후",
+                    "generation" to generation,
+                    "grade" to grade,
+                    "endTime" to properties.endTime,
                     "now" to now
                 )
             )

@@ -42,6 +42,7 @@ enum class ErrorCode(
     EMPTY_NAME(400, "name 값 누락 또는 공백입니다."),
     OUTING_TIME_NOT_ALLOWED(403, "외출 가능 시간이 아닙니다."),
     OUTING_GRADE_NOT_ALLOWED(403, "외출 가능한 학년이 아닙니다."),
+    OUTING_DAY_NOT_ALLOWED(403, "외출 가능한 요일이 아닙니다."),
 
     // STUDENT-COUNCIL
     ROLE_CONFLICT(409, "이미 동일한 권한입니다."),
