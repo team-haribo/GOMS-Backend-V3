@@ -13,12 +13,14 @@ import com.teamharibo.goms.global.util.MemberUtil
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class QrComingServiceImpl(
     private val memberUtil: MemberUtil,
-    private val outingRepository: OutingRepository
+    private val outingRepository: OutingRepository,
+    private val clock: Clock
 ) : QrComingService {
 
     private val log = LoggerFactory.getLogger(QrComingServiceImpl::class.java)
@@ -54,7 +56,7 @@ class QrComingServiceImpl(
                 throw NotOutingException()
             }
 
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock)
         active.comingAt = now
         member.status = Status.COMING
 

@@ -15,12 +15,14 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.every
 import io.mockk.mockk
+import java.time.Clock
+import java.time.ZoneId
 
 class QrComingServiceImplTest : DescribeSpec({
 
     val memberUtil = mockk<MemberUtil>()
     val outingRepository = mockk<OutingRepository>()
-    val service = QrComingServiceImpl(memberUtil, outingRepository)
+    val service = QrComingServiceImpl(memberUtil, outingRepository, Clock.system(ZoneId.of("Asia/Seoul")))
 
     describe("QrComingService") {
 
