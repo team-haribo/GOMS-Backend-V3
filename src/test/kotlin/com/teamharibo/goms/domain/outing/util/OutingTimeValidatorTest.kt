@@ -53,6 +53,12 @@ class OutingTimeValidatorTest : DescribeSpec({
                 }
             }
 
+            it("When: 종료 정각과 같은 초(19:25:00.999) Then: 예외 없이 통과한다") {
+                shouldNotThrowAny {
+                    validatorAt(LocalDateTime.of(2026, 11, 4, 19, 25, 0, 999_000_000)).validate(8)
+                }
+            }
+
             it("When: 종료 1초 후(19:25:01) Then: OutingTimeNotAllowedException이 발생한다") {
                 shouldThrow<OutingTimeNotAllowedException> {
                     validatorAt(LocalDateTime.of(2026, 11, 4, 19, 25, 1)).validate(8)
