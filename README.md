@@ -20,7 +20,7 @@ GOMS(GSM Outing Management System)는 광주소프트웨어마이스터고등학
 
 스케줄러는 다음 작업을 실행합니다.
 
-- `LateAutoCreateJob`: 월·수 19:30에 미복귀 외출을 복귀 처리하고 지각을 기록합니다.
+- `LateAutoCreateJob`: 월·수 19:25:01에 미복귀 외출을 복귀 처리하고 지각을 기록합니다.
 - `OutingReminderPushJob`: 월·수에 외출 중인 학생에게 복귀 알림 푸시를 보냅니다.
 - `PlaceSyncScheduler`: 정해진 날 04:00에 Kakao 장소 데이터를 동기화합니다.
 
