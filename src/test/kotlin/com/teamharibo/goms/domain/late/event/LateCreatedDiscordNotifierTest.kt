@@ -34,9 +34,9 @@ class LateCreatedDiscordNotifierTest : DescribeSpec({
                     LateCreatedEvent(
                         processedAt = processedAt,
                         students = listOf(
-                            student("이승준", 10),
-                            student("김민욱", 9, Department.IOT, 2L),
-                            student("김성찬", 10)
+                            student("이영희", 10),
+                            student("박민수", 9, Department.IOT, 2L),
+                            student("김철수", 10)
                         )
                     )
                 )
@@ -44,9 +44,9 @@ class LateCreatedDiscordNotifierTest : DescribeSpec({
                 val embed = embedSlot.captured
                 embed.title shouldBe "⏰ 지각 처리"
                 embed.description shouldBe listOf(
-                    "• 9기 IOT 김민욱 · 누적 2회",
-                    "• 10기 SW 김성찬 · 누적 1회",
-                    "• 10기 SW 이승준 · 누적 1회"
+                    "• 9기 IOT 박민수 · 누적 2회",
+                    "• 10기 SW 김철수 · 누적 1회",
+                    "• 10기 SW 이영희 · 누적 1회"
                 ).joinToString("\n")
                 embed.fields.map { it.name to it.value } shouldBe listOf(
                     "환경" to "prod",
@@ -79,7 +79,7 @@ class LateCreatedDiscordNotifierTest : DescribeSpec({
 
             it("When: 이벤트 수신 시 Then: 예외를 밖으로 던지지 않는다") {
                 shouldNotThrowAny {
-                    notifier.notify(LateCreatedEvent(processedAt, listOf(student("이승준", 10))))
+                    notifier.notify(LateCreatedEvent(processedAt, listOf(student("이영희", 10))))
                 }
                 verify(exactly = 1) { webhookService.send(any()) }
             }
