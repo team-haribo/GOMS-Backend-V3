@@ -32,6 +32,7 @@ import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -282,7 +283,7 @@ open class QrOutingConcurrencyTest @Autowired constructor(
     fun `QR 복귀가 지각 처리보다 먼저 끝나면 지각이 생성되지 않는다`() {
         val member = createMember(Status.OUTING)
         val memberId = requireNotNull(member.id)
-        outingRepository.save(Outing(member = member, outingAt = LocalDateTime.now().minusHours(1)))
+        outingRepository.save(Outing(member = member, outingAt = LocalDateTime.now(SEOUL_ZONE)))
         val gate = ConcurrencyRepositoryGate.holdFirst(
             repository = "outing",
             methodNames = setOf("findAllActiveWithOutingMember", "findAllActiveMemberIds")
@@ -322,7 +323,7 @@ open class QrOutingConcurrencyTest @Autowired constructor(
     fun `중복 실행된 지각 작업은 같은 외출에 Late를 한 건만 생성한다`() {
         val member = createMember(Status.OUTING)
         val memberId = requireNotNull(member.id)
-        outingRepository.save(Outing(member = member, outingAt = LocalDateTime.now().minusHours(1)))
+        outingRepository.save(Outing(member = member, outingAt = LocalDateTime.now(SEOUL_ZONE)))
         val gate = ConcurrencyRepositoryGate.holdFirst(
             repository = "outing",
             methodNames = setOf("findAllActiveWithOutingMember", "findAllActiveMemberIds"),
@@ -360,4 +361,10 @@ open class QrOutingConcurrencyTest @Autowired constructor(
             status = status
         )
     )
+
+    private companion object {
+        // QR 복귀는 Asia/Seoul Clock 기준 외출일의 종료 시각으로 마감을 계산하므로 외출 시각도 같은 시간대로 저장한다.
+        // JVM 기본 시간대(CI는 UTC)를 쓰면 KST 날짜가 바뀐 뒤 외출일이 전날로 계산되어 복귀가 거부된다.
+        val SEOUL_ZONE: ZoneId = ZoneId.of("Asia/Seoul")
+    }
 }
