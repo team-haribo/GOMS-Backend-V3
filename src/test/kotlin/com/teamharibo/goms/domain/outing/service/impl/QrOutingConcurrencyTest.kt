@@ -46,7 +46,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * 서비스 메서드에 걸린 @Transactional이 스레드마다 독립적으로 커밋되도록 한다.
  */
 @DataJpaTest
-@TestPropertySource(properties = ["spring.profiles.active="])
+@TestPropertySource(properties = ["spring.profiles.active=", OutingTimeTestConfiguration.END_TIME_PROPERTY])
 @Import(
     MemberUtil::class,
     QrOutingServiceImpl::class,

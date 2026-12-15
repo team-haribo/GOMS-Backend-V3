@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 @Component
 class OutingTimeValidator(
@@ -72,7 +73,8 @@ class OutingTimeValidator(
             throw OutingTimeNotAllowedException()
         }
 
-        if (now.toLocalTime().isAfter(properties.endTime)) {
+        // 19:25:00.999처럼 종료 시각과 같은 초 안의 요청은 허용합니다.
+        if (now.toLocalTime().truncatedTo(ChronoUnit.SECONDS).isAfter(properties.endTime)) {
             log.warn(
                 LogFormat.message(
                     domain = "OUTING",

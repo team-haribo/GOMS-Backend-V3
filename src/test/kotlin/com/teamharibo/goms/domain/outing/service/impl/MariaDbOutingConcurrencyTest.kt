@@ -22,7 +22,13 @@ import org.testcontainers.mariadb.MariaDBContainer
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = ["spring.profiles.active=", "spring.jpa.hibernate.ddl-auto=create-drop"])
+@TestPropertySource(
+    properties = [
+        "spring.profiles.active=",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        OutingTimeTestConfiguration.END_TIME_PROPERTY
+    ]
+)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers(disabledWithoutDocker = true)
 @Import(

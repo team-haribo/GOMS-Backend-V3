@@ -112,7 +112,9 @@ class OutingController(
         ),
         responses = [
             ApiResponse(responseCode = "200", description = "복귀 처리 성공"),
-            ApiResponse(responseCode = "400", description = "QR 정보 오류")
+            ApiResponse(responseCode = "400", description = "QR 정보 오류"),
+            ApiResponse(responseCode = "403", description = "복귀 가능 시간 지남(19:25:01 이후, 지각은 스케줄러가 처리)"),
+            ApiResponse(responseCode = "409", description = "외출 중 아님")
         ]
     )
     @PostMapping("/in")
