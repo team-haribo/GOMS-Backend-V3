@@ -2,10 +2,9 @@ package com.teamharibo.goms.domain.outing.service.impl
 
 import com.teamharibo.goms.domain.common.enums.Action
 import com.teamharibo.goms.domain.common.enums.Status
-import com.teamharibo.goms.domain.late.entity.Late
-import com.teamharibo.goms.domain.late.repository.LateRepository
 import com.teamharibo.goms.domain.outing.dto.request.QrToggleRequest
 import com.teamharibo.goms.domain.outing.entity.Outing
+import com.teamharibo.goms.domain.outing.exception.ComingTimeNotAllowedException
 import com.teamharibo.goms.domain.outing.exception.NotOutingException
 import com.teamharibo.goms.domain.outing.exception.QrExpiredException
 import com.teamharibo.goms.domain.outing.repository.OutingRepository
@@ -19,8 +18,6 @@ import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
-import io.mockk.verify
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDateTime
@@ -32,7 +29,6 @@ class QrComingServiceImplTest : DescribeSpec({
     val zone = ZoneId.of("Asia/Seoul")
     val memberUtil = mockk<MemberUtil>()
     val outingRepository = mockk<OutingRepository>()
-    val lateRepository = mockk<LateRepository>()
     val properties = OutingTimeProperties(
         firstAdmissionYear = 2017,
         schoolYearStartMonth = 3,
@@ -50,14 +46,13 @@ class QrComingServiceImplTest : DescribeSpec({
     fun serviceAt(dateTime: LocalDateTime) = QrComingServiceImpl(
         memberUtil,
         outingRepository,
-        lateRepository,
         properties,
         Clock.fixed(dateTime.atZone(zone).toInstant(), zone)
     )
 
     fun request() = QrToggleRequest(uuid = "uuid-1", exp = OutingFixture.futureExpMs())
 
-    beforeEach { clearMocks(memberUtil, outingRepository, lateRepository) }
+    beforeEach { clearMocks(memberUtil, outingRepository) }
 
     describe("QrComingService") {
 
@@ -83,31 +78,20 @@ class QrComingServiceImplTest : DescribeSpec({
                     response.lateId shouldBe null
                     activeOuting.comingAt shouldBe comingAt
                     member.status shouldBe Status.COMING
-                    verify(exactly = 0) { lateRepository.save(any()) }
                 }
             }
 
-            it("When: 19:25:01에 귀교 QR 스캔 시 Then: 지각이 생성되고 CANNOT_OUTING이 된다") {
+            it("When: 19:25:01에 귀교 QR 스캔 시 Then: ComingTimeNotAllowedException이 발생하고 상태가 바뀌지 않는다") {
                 val member = MemberFixture.outing()
                 val activeOuting = Outing(member = member, outingAt = outingAt).also { it.id = 1L }
-                val comingAt = LocalDateTime.of(2026, 12, 14, 19, 25, 1)
-                val savedLate = slot<Late>()
                 every { memberUtil.currentMemberForUpdate() } returns member
                 every { outingRepository.findTopByMemberIdAndComingAtIsNullOrderByIdDesc(member.id!!) } returns activeOuting
-                every { lateRepository.countByMemberId(member.id!!) } returns 2L
-                every { lateRepository.save(capture(savedLate)) } answers { savedLate.captured.also { it.id = 10L } }
 
-                val response = serviceAt(comingAt).coming(request())
-
-                response.action shouldBe Action.IN
-                response.status shouldBe Status.CANNOT_OUTING
-                response.lateCreated shouldBe true
-                response.lateId shouldBe 10L
-                activeOuting.comingAt shouldBe comingAt
-                member.status shouldBe Status.CANNOT_OUTING
-                savedLate.captured.outing shouldBe activeOuting
-                savedLate.captured.comingAt shouldBe comingAt
-                savedLate.captured.lateCount shouldBe 3L
+                shouldThrow<ComingTimeNotAllowedException> {
+                    serviceAt(LocalDateTime.of(2026, 12, 14, 19, 25, 1)).coming(request())
+                }
+                activeOuting.comingAt shouldBe null
+                member.status shouldBe Status.OUTING
             }
         }
 
