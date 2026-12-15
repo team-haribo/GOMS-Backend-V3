@@ -1,5 +1,6 @@
 package com.teamharibo.goms.global.discord
 
+import java.time.Duration
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -36,24 +37,29 @@ class DiscordWebhookService(
         color: Int
     ) {
         val now = ZonedDateTime.now(KOREA_ZONE_ID)
-        val payload = DiscordWebhookRequest(
-            embeds = listOf(
-                DiscordEmbed(
-                    title = title,
-                    description = description,
-                    color = color,
-                    fields = createFields(now)
-                )
+        send(
+            DiscordEmbed(
+                title = title,
+                description = description,
+                color = color,
+                fields = createFields(now)
             )
         )
+    }
 
+    /**
+     * embed 1개를 Discord Webhook으로 보낸다. 응답이 오지 않으면 SEND_TIMEOUT 후 예외가 발생한다.
+     */
+    fun send(embed: DiscordEmbed) {
         webClient.post()
             .uri(discordWebhookProperties.webhookUrl)
-            .bodyValue(payload)
+            .bodyValue(DiscordWebhookRequest(embeds = listOf(embed)))
             .retrieve()
             .toBodilessEntity()
-            .block()
+            .block(SEND_TIMEOUT)
     }
+
+    fun deployEnv(): String = discordWebhookProperties.deployEnv
 
     private fun createFields(now: ZonedDateTime): List<DiscordField> {
         val date = now.format(DATE_FORMATTER)
@@ -84,6 +90,8 @@ class DiscordWebhookService(
             DateTimeFormatter.ofPattern("yyyy년 MM월 dd일", Locale.KOREAN)
         private val TIME_FORMATTER: DateTimeFormatter =
             DateTimeFormatter.ofPattern("a hh시 mm분 ss초", Locale.KOREAN)
+
+        private val SEND_TIMEOUT: Duration = Duration.ofSeconds(5)
 
         private const val STARTED_COLOR = 5793266
         private const val STOPPED_COLOR = 15548997
