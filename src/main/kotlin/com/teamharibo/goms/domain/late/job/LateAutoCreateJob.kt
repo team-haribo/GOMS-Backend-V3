@@ -2,11 +2,13 @@ package com.teamharibo.goms.domain.late.job
 
 import com.teamharibo.goms.domain.common.enums.Status
 import com.teamharibo.goms.domain.late.entity.Late
+import com.teamharibo.goms.domain.late.event.LateCreatedEvent
 import com.teamharibo.goms.domain.late.repository.LateRepository
 import com.teamharibo.goms.domain.member.repository.MemberRepository
 import com.teamharibo.goms.domain.outing.repository.OutingRepository
 import com.teamharibo.goms.global.log.LogFormat
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -17,7 +19,8 @@ import java.time.ZoneId
 class LateAutoCreateJob(
     private val outingRepository: OutingRepository,
     private val lateRepository: LateRepository,
-    private val memberRepository: MemberRepository
+    private val memberRepository: MemberRepository,
+    private val eventPublisher: ApplicationEventPublisher
 ) {
 
     private val log = LoggerFactory.getLogger(LateAutoCreateJob::class.java)
@@ -26,6 +29,7 @@ class LateAutoCreateJob(
      * 매주 월·수 19:25:01(Asia/Seoul)에 아직 복귀하지 않은 외출을 지각으로 처리한다.
      * 해당 외출은 실행 시각으로 복귀 처리되고 회원은 CANNOT_OUTING 상태가 된다.
      * 이미 Late가 있는 외출은 건너뛰므로 다시 실행해도 지각이 중복 생성되지 않는다.
+     * 지각이 1건 이상 생성되면 커밋 후 Discord로 지각자 목록을 알린다.
      * 실행 시각은 outing.time.end-time(19:25:00) 직후이므로 end-time을 바꾸면 cron도 함께 바꾼다.
      */
     @Transactional
@@ -76,6 +80,23 @@ class LateAutoCreateJob(
         }
 
         lateRepository.saveAll(lates)
+
+        if (lates.isNotEmpty()) {
+            // Discord 알림은 커밋이 끝난 뒤 LateCreatedDiscordNotifier가 보냅니다.
+            eventPublisher.publishEvent(
+                LateCreatedEvent(
+                    processedAt = now,
+                    students = lates.map {
+                        LateCreatedEvent.LateStudent(
+                            name = it.member.name,
+                            grade = it.member.grade,
+                            department = it.member.department,
+                            lateCount = it.lateCount
+                        )
+                    }
+                )
+            )
+        }
 
         log.info(
             LogFormat.message(

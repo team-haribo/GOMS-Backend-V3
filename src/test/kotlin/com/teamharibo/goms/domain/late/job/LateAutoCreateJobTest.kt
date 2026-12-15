@@ -2,6 +2,7 @@ package com.teamharibo.goms.domain.late.job
 
 import com.teamharibo.goms.domain.common.enums.Status
 import com.teamharibo.goms.domain.late.entity.Late
+import com.teamharibo.goms.domain.late.event.LateCreatedEvent
 import com.teamharibo.goms.domain.late.repository.MemberLateCount
 import com.teamharibo.goms.domain.late.repository.LateRepository
 import com.teamharibo.goms.domain.member.repository.MemberRepository
@@ -15,6 +16,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import org.springframework.context.ApplicationEventPublisher
 
 class LateAutoCreateJobTest : DescribeSpec({
 
@@ -27,7 +29,9 @@ class LateAutoCreateJobTest : DescribeSpec({
             val outingRepository = mockk<OutingRepository>()
             val lateRepository = mockk<LateRepository>()
             val memberRepository = mockk<MemberRepository>()
-            val job = LateAutoCreateJob(outingRepository, lateRepository, memberRepository)
+            val eventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
+            val job = LateAutoCreateJob(outingRepository, lateRepository, memberRepository, eventPublisher)
+            val eventSlot = slot<LateCreatedEvent>()
             val memberLateCount = mockk<MemberLateCount>()
 
             every { outingRepository.findAllActiveMemberIds() } returns listOf(member.id!!)
@@ -50,6 +54,15 @@ class LateAutoCreateJobTest : DescribeSpec({
                 outing.comingAt shouldNotBe null
                 member.status shouldBe Status.CANNOT_OUTING
             }
+
+            it("When: 자동 지각 생성 시 Then: 지각자 정보를 담은 LateCreatedEvent를 발행한다") {
+                verify { eventPublisher.publishEvent(capture(eventSlot)) }
+                val student = eventSlot.captured.students.single()
+                student.name shouldBe member.name
+                student.grade shouldBe member.grade
+                student.department shouldBe member.department
+                student.lateCount shouldBe 3L
+            }
         }
 
         context("Given: 이미 같은 외출 건으로 지각이 생성되었다") {
@@ -58,7 +71,8 @@ class LateAutoCreateJobTest : DescribeSpec({
             val outingRepository = mockk<OutingRepository>()
             val lateRepository = mockk<LateRepository>()
             val memberRepository = mockk<MemberRepository>()
-            val job = LateAutoCreateJob(outingRepository, lateRepository, memberRepository)
+            val eventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
+            val job = LateAutoCreateJob(outingRepository, lateRepository, memberRepository, eventPublisher)
 
             every { outingRepository.findAllActiveMemberIds() } returns listOf(member.id!!)
             every { memberRepository.findAllByIdForUpdate(listOf(member.id!!)) } returns listOf(member)
@@ -73,6 +87,7 @@ class LateAutoCreateJobTest : DescribeSpec({
                 outing.comingAt shouldBe null
                 verify(exactly = 0) { lateRepository.countByMemberId(any()) }
                 verify(exactly = 0) { lateRepository.countByMemberIds(any()) }
+                verify(exactly = 0) { eventPublisher.publishEvent(any<Any>()) }
             }
         }
     }
