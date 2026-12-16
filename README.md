@@ -15,12 +15,12 @@ GOMS(GSM Outing Management System)는 광주소프트웨어마이스터고등학
 | 장소 | 장소 목록·상세·검색, 핫플레이스, 추천·추천 취소, Kakao 장소 데이터 동기화 |
 | 후기·신고 | 장소 후기 작성·삭제, 후기 신고와 내 신고 조회 |
 | 알림 | FCM 기기 토큰 등록·삭제, 복귀 시간 알림 푸시, 영구 무효 토큰만 정리하는 발송 실패 처리 |
-| Discord 연동 | Discord 봇이 호출하는 학생회 권한 반영 내부 API, 서버 시작·종료 webhook 알림 |
+| Discord 연동 | Discord 봇이 호출하는 학생회 권한 반영·지각 목록 조회 내부 API, 서버 시작·종료 webhook 알림 |
 | 회원 프로필 | 프로필 조회, S3 프로필 이미지 업로드·삭제 |
 
 스케줄러는 다음 작업을 실행합니다.
 
-- `LateAutoCreateJob`: 월·수 19:30에 미복귀 외출을 복귀 처리하고 지각을 기록합니다.
+- `LateAutoCreateJob`: 월·수 19:25:01에 미복귀 외출을 복귀 처리하고 지각을 기록합니다.
 - `OutingReminderPushJob`: 월·수에 외출 중인 학생에게 복귀 알림 푸시를 보냅니다.
 - `PlaceSyncScheduler`: 정해진 날 04:00에 Kakao 장소 데이터를 동기화합니다.
 
@@ -55,7 +55,7 @@ flowchart LR
     API -.-|"메트릭 노출"| Metrics["Actuator<br/>/actuator/prometheus"]
 ```
 
-- Discord 봇은 서버의 내부 API(`/api/v3/internal/student-council/discord/apply`)를 호출하고, 서버는 별도로 Discord webhook에 서버 시작·종료를 알립니다.
+- Discord 봇은 서버의 내부 API(`/api/v3/internal/student-council/discord/apply`, `/api/v3/internal/late`)를 호출하고, 서버는 별도로 Discord webhook에 서버 시작·종료를 알립니다.
 - 서버는 Actuator로 Prometheus 형식의 메트릭을 노출합니다. 메트릭 수집·시각화 설정은 이 저장소에 포함되어 있지 않습니다.
 
 ## 프로젝트 구조
