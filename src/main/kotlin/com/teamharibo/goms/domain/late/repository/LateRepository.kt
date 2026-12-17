@@ -8,24 +8,6 @@ import java.time.LocalDateTime
 
 interface LateRepository : JpaRepository<Late, Long> {
 
-    @Query(
-        """
-        SELECT l
-        FROM Late l
-        JOIN FETCH l.member m
-        ORDER BY
-            l.lateCount DESC,
-            m.grade ASC,
-            CASE
-                WHEN m.department = com.teamharibo.goms.domain.common.enums.Department.SW THEN 0
-                WHEN m.department = com.teamharibo.goms.domain.common.enums.Department.IOT THEN 1
-                ELSE 2
-            END,
-            m.name ASC
-        """
-    )
-    fun findLateRank(pageable: Pageable): List<Late>
-
     /**
      * 학생별 지각 랭킹. 학생당 한 줄만 나온다.
      * 지각 횟수 내림차순, 같으면 가장 최근 지각 시각 내림차순, 그다음 기수·학과·이름 순이다.
