@@ -21,7 +21,7 @@ class LateRankController(
 
     @Operation(
         summary = "지각 랭킹 조회",
-        description = "지각 횟수 상위 5명의 랭킹을 조회합니다.",
+        description = "지각 횟수 상위 5명의 랭킹을 조회합니다. 지각 횟수가 같으면 가장 최근에 지각한 학생이 먼저 옵니다.",
         responses = [
             ApiResponse(responseCode = "200", description = "조회 성공")
         ]
