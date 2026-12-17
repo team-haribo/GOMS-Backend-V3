@@ -8,13 +8,22 @@ import java.time.LocalDateTime
 
 interface LateRepository : JpaRepository<Late, Long> {
 
+    /**
+     * 학생별 지각 랭킹. 학생당 한 줄만 나온다.
+     * 지각 횟수 내림차순, 같으면 가장 최근 지각 시각 내림차순, 그다음 기수·학과·이름 순이다.
+     */
     @Query(
         """
-        SELECT l
+        SELECT
+            m.id AS memberId,
+            COUNT(l) AS lateCount,
+            MAX(l.comingAt) AS lastComingAt
         FROM Late l
-        JOIN FETCH l.member m
+        JOIN l.member m
+        GROUP BY m.id, m.grade, m.department, m.name
         ORDER BY
-            l.lateCount DESC,
+            COUNT(l) DESC,
+            MAX(l.comingAt) DESC,
             m.grade ASC,
             CASE
                 WHEN m.department = com.teamharibo.goms.domain.common.enums.Department.SW THEN 0
@@ -24,7 +33,7 @@ interface LateRepository : JpaRepository<Late, Long> {
             m.name ASC
         """
     )
-    fun findLateRank(pageable: Pageable): List<Late>
+    fun findMemberLateRank(pageable: Pageable): List<MemberLateRank>
 
     @Query(
         """
@@ -64,4 +73,10 @@ interface LateRepository : JpaRepository<Late, Long> {
 interface MemberLateCount {
     val memberId: Long
     val lateCount: Long
+}
+
+interface MemberLateRank {
+    val memberId: Long
+    val lateCount: Long
+    val lastComingAt: LocalDateTime
 }
